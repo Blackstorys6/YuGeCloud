@@ -25,6 +25,7 @@ import 'widgets/flux_splash.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
   await _registerExitCleanup();
 
   // Load persisted TUN mode state
