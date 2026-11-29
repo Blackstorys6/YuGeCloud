@@ -108,7 +108,7 @@ class V2BoardApi {
     String email, {
     String? recaptchaData,
     int isForget = 0,
-    bool useEncryption = true, // 默认启用加密
+    bool useEncryption = false, // XBoard 直接接收顶层 email 字段
   }) async {
     if (useEncryption) {
       // 构建原始 payload
@@ -145,6 +145,7 @@ class V2BoardApi {
           '/passport/comm/sendEmailVerify',
           {
             'email': email,
+            'isforget': isForget,
             if (recaptchaData?.isNotEmpty == true)
               'recaptcha_data': recaptchaData!,
           },
