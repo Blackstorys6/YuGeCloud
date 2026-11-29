@@ -193,6 +193,19 @@ class _AuthScreenState extends State<AuthScreen>
   Future<void> _sendVerify() async {
     if (_countdown > 0 || _isSendingVerify) return;
 
+    // 点击时立即读取邮箱，去除首尾空格
+    final email = _emailController.text.trim();
+    if (email.isEmpty) {
+      setState(() {
+        _message = '请先输入邮箱地址';
+      });
+      return;
+    }
+
+    if (kDebugMode) {
+      debugPrint('[EmailVerify] mode=$_mode, empty=${email.isEmpty}, length=${email.length}');
+    }
+
     // 1. 立即给反馈，消除延迟感
     setState(() {
       _isSendingVerify = true;
@@ -202,7 +215,7 @@ class _AuthScreenState extends State<AuthScreen>
     try {
       HapticFeedback.selectionClick();
       // 2. 发起请求
-      await _api.sendEmailVerify(_emailController.text);
+      await _api.sendEmailVerify(email, isForget: _mode == AuthMode.reset ? 1 : 0);
 
       // 3. 请求成功，开始倒计时
       if (mounted) {

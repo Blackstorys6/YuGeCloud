@@ -110,10 +110,15 @@ class V2BoardApi {
     int isForget = 0,
     bool useEncryption = false, // XBoard 直接接收顶层 email 字段
   }) async {
+    final normalizedEmail = email.trim();
+    if (normalizedEmail.isEmpty) {
+      throw Exception('邮箱地址不能为空');
+    }
+
     if (useEncryption) {
       // 构建原始 payload
       final payload = <String, dynamic>{
-        'email': email,
+        'email': normalizedEmail,
         'isforget': isForget,
         if (recaptchaData?.isNotEmpty == true) 'recaptcha_data': recaptchaData!,
       };
@@ -128,8 +133,7 @@ class V2BoardApi {
 
       // 调试输出
       if (kDebugMode) {
-        print('[sendEmailVerify] payload: $jsonString');
-        print('[sendEmailVerify] encrypted: ${encrypted.base64}');
+        print('[sendEmailVerify] email length: ${normalizedEmail.length}');
       }
 
       // 发送加密后的 params
@@ -144,7 +148,7 @@ class V2BoardApi {
       return _post(
           '/passport/comm/sendEmailVerify',
           {
-            'email': email,
+            'email': normalizedEmail,
             'isforget': isForget,
             if (recaptchaData?.isNotEmpty == true)
               'recaptcha_data': recaptchaData!,
