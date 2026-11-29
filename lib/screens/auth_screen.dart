@@ -164,6 +164,19 @@ class _AuthScreenState extends State<AuthScreen>
         );
       }
 
+      // 找回密码成功后返回登录页面，不执行登录成功回调
+      if (_mode == AuthMode.reset) {
+        if (mounted) {
+          setState(() {
+            _mode = AuthMode.login;
+            _message = '密码重置成功，请使用新密码登录';
+          });
+          _emailCodeController.clear();
+          _newPasswordController.clear();
+        }
+        return;
+      }
+
       final token = (response['data'] ?? {})['token'];
       if (token is String && token.isNotEmpty) {
         await _config.setToken(token);
