@@ -664,7 +664,7 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> _openOfficialWebsite() async {
-    final uri = Uri.parse('https://panel.yugenb.dpdns.org');
+    final uri = Uri.parse('https://yugenb.dpdns.org');
     try {
       final opened = await launchUrl(
         uri,

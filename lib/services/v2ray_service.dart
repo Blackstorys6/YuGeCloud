@@ -107,7 +107,6 @@ class V2rayService {
           success = await _startDesktopXray(node);
         }
 
-
         if (success) {
           _updateDesktopStatus(true);
         }
@@ -137,7 +136,10 @@ class V2rayService {
         // ALWAYS add critical API domains to direct rules to prevent proxy loops/timeouts
         final apiDirectRule = {
           "type": "field",
-          "domain": ["domain:panel.yugenb.dpdns.org"], // TODO: Replace with your API domain
+          "domain": [
+            "domain:yugenb.dpdns.org",
+            "domain:panel.yugenb.dpdns.org"
+          ], // TODO: Replace with your API domain
           "outboundTag": "direct",
         };
 
@@ -189,7 +191,7 @@ class V2rayService {
     if (_routingMode == mode) return;
     _routingMode = mode;
     _log('Routing mode set to: $mode');
-    
+
     // 如果已连接，触发重连以应用新模式
     if (_isDesktopActive() && _currentNode != null) {
       _log('Auto-reconnecting to apply routing mode change...');
@@ -202,11 +204,11 @@ class V2rayService {
     if (_enableTun == enable) return;
     _enableTun = enable;
     _log('Tun mode set to: $enable');
-    
+
     // 持久化保存
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('tun_mode_enabled', enable);
-    
+
     // 如果已连接，触发重连以切换模式
     if (_isDesktopActive() && _currentNode != null) {
       _log('Auto-reconnecting to apply Tun mode change...');
@@ -231,15 +233,14 @@ class V2rayService {
     return false;
   }
 
-
-
   /// 桌面端 Xray 启动逻辑 (Win / Mac / Linux)
   Future<bool> _startDesktopXray(ServerNode node) async {
     // Ensure any previous instances are killed to release file locks
     if (Platform.isWindows) {
       try {
         // Force kill any existing xray.exe
-        await Process.run('taskkill', ['/F', '/IM', 'xray.exe'], runInShell: true);
+        await Process.run('taskkill', ['/F', '/IM', 'xray.exe'],
+            runInShell: true);
         // Wait for file handle release
         await Future.delayed(const Duration(milliseconds: 500));
       } catch (e) {
@@ -266,9 +267,8 @@ class V2rayService {
     }
 
     final dir = await getApplicationSupportDirectory();
-    final binDir = Platform.isWindows
-        ? Directory(path.join(dir.path, 'bin'))
-        : dir;
+    final binDir =
+        Platform.isWindows ? Directory(path.join(dir.path, 'bin')) : dir;
     if (!await binDir.exists()) await binDir.create(recursive: true);
 
     final configPath = path.join(binDir.path, 'config.json');

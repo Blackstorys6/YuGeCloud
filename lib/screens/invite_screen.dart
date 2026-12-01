@@ -441,7 +441,7 @@ class _InviteScreenState extends State<InviteScreen>
                   IconButton(
                     onPressed: () async {
                       // Hardcoded domain as per feedback
-                      const domain = 'https://panel.yugenb.dpdns.org';
+                      const domain = 'https://yugenb.dpdns.org';
                       final url = '$domain/#/register?code=${code.code}';
                       Share.share('邀请你使用屿哥云： $url');
                     },
