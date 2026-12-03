@@ -49,8 +49,15 @@ class _NodePickerSheetState extends State<NodePickerSheet> {
         _isLoading = false;
       });
       _runTest();
-    } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('获取最新节点失败：${e.toString().replaceFirst('Exception: ', '')}'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 

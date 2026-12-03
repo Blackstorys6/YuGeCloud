@@ -44,12 +44,12 @@ class ServerNode {
         } else if (config['ws-opts'] != null) {
           networkType = 'ws';
         }
-        
+
         // 获取 security/cipher
-        String securityType = config['cipher'] as String? ?? 
-                             config['security'] as String? ?? 
-                             'auto';
-        
+        String securityType = config['cipher'] as String? ??
+            config['security'] as String? ??
+            'auto';
+
         return ServerNode(
           name: name,
           address: server,
@@ -62,7 +62,7 @@ class ServerNode {
           rawConfig: {
             ...config,
             // 处理 Clash 格式的 WebSocket 配置
-            if (config['ws-opts'] != null) 
+            if (config['ws-opts'] != null)
               'path': (config['ws-opts'] as Map?)?['path'] ?? '/',
             if (config['ws-opts'] != null)
               'host': (config['ws-opts'] as Map?)?['headers']?['Host'],
@@ -86,6 +86,23 @@ class ServerNode {
           },
         );
       case 'vless':
+        final realityOpts = config['reality-opts'] is Map
+            ? Map<String, dynamic>.from(config['reality-opts'] as Map)
+            : <String, dynamic>{};
+        final isReality =
+            realityOpts.isNotEmpty || config['security'] == 'reality';
+        final normalizedConfig = <String, dynamic>{
+          ...config,
+          if (isReality) 'security': 'reality',
+          if (config['servername'] != null) 'sni': config['servername'],
+          if (config['client-fingerprint'] != null)
+            'fp': config['client-fingerprint'],
+          if (realityOpts['public-key'] != null)
+            'pbk': realityOpts['public-key'],
+          if (realityOpts['short-id'] != null) 'sid': realityOpts['short-id'],
+          if (realityOpts['spider-x'] != null) 'spx': realityOpts['spider-x'],
+        };
+
         return ServerNode(
           name: name,
           address: server,
@@ -93,7 +110,7 @@ class ServerNode {
           protocol: 'vless',
           uuid: config['uuid'] as String?,
           network: config['network'] as String? ?? 'tcp',
-          rawConfig: config,
+          rawConfig: normalizedConfig,
         );
       default:
         // 不支持的协议类型
@@ -153,25 +170,31 @@ class ServerNode {
       final network = query['type'] ?? query['network'] ?? 'tcp';
       final security = query['security'];
       final sni = query['sni'] ?? query['peer'] ?? query['host'];
-      final allowInsecure = _parseBool(query['allowInsecure'] ?? query['allowinsecure']);
-      final headerType = query['headerType'] ?? query['header_type'] ?? query['header'];
+      final allowInsecure =
+          _parseBool(query['allowInsecure'] ?? query['allowinsecure']);
+      final headerType =
+          query['headerType'] ?? query['header_type'] ?? query['header'];
 
       String address = server;
       int finalPort = uri.port;
-      
+
       if (address.isEmpty) {
-         try {
-            final noScheme = trojanLink.substring(trojanLink.indexOf('://') + 3);
-            final atIndex = noScheme.lastIndexOf('@');
-            if (atIndex != -1) {
-              final hostPortPart = noScheme.substring(atIndex + 1).split('/')[0].split('?')[0].split('#')[0];
-              final hostPort = hostPortPart.split(':');
-              address = hostPort[0];
-              if (hostPort.length > 1) {
-                finalPort = int.tryParse(hostPort[1]) ?? finalPort;
-              }
+        try {
+          final noScheme = trojanLink.substring(trojanLink.indexOf('://') + 3);
+          final atIndex = noScheme.lastIndexOf('@');
+          if (atIndex != -1) {
+            final hostPortPart = noScheme
+                .substring(atIndex + 1)
+                .split('/')[0]
+                .split('?')[0]
+                .split('#')[0];
+            final hostPort = hostPortPart.split(':');
+            address = hostPort[0];
+            if (hostPort.length > 1) {
+              finalPort = int.tryParse(hostPort[1]) ?? finalPort;
             }
-         } catch (_) {}
+          }
+        } catch (_) {}
       }
 
       return ServerNode(
@@ -208,7 +231,8 @@ class ServerNode {
       final uuid = uri.userInfo;
       final network = query['type'] ?? query['network'] ?? 'tcp';
       final security = query['security'];
-      final headerType = query['headerType'] ?? query['header_type'] ?? query['header'];
+      final headerType =
+          query['headerType'] ?? query['header_type'] ?? query['header'];
       final host = query['host'];
       final path = query['path'];
       final alpn = query['alpn'];
@@ -220,19 +244,23 @@ class ServerNode {
       int finalPort = uri.port;
 
       if (address.isEmpty) {
-         try {
-            final noScheme = vlessLink.substring(vlessLink.indexOf('://') + 3);
-            final atIndex = noScheme.lastIndexOf('@');
-            if (atIndex != -1) {
-               // vless://uuid@host:port...
-              final hostPortPart = noScheme.substring(atIndex + 1).split('/')[0].split('?')[0].split('#')[0];
-              final hostPort = hostPortPart.split(':');
-              address = hostPort[0];
-              if (hostPort.length > 1) {
-                finalPort = int.tryParse(hostPort[1]) ?? finalPort;
-              }
+        try {
+          final noScheme = vlessLink.substring(vlessLink.indexOf('://') + 3);
+          final atIndex = noScheme.lastIndexOf('@');
+          if (atIndex != -1) {
+            // vless://uuid@host:port...
+            final hostPortPart = noScheme
+                .substring(atIndex + 1)
+                .split('/')[0]
+                .split('?')[0]
+                .split('#')[0];
+            final hostPort = hostPortPart.split(':');
+            address = hostPort[0];
+            if (hostPort.length > 1) {
+              finalPort = int.tryParse(hostPort[1]) ?? finalPort;
             }
-         } catch (_) {}
+          }
+        } catch (_) {}
       }
 
       return ServerNode(
@@ -255,7 +283,8 @@ class ServerNode {
           if (query['sid'] != null) 'sid': query['sid'],
           if (query['spx'] != null) 'spx': query['spx'],
           if (allowInsecure != null) 'allowInsecure': allowInsecure,
-          if (headerType != null && headerType.isNotEmpty) 'headerType': headerType,
+          if (headerType != null && headerType.isNotEmpty)
+            'headerType': headerType,
           if (host != null && host.isNotEmpty) 'host': host,
           if (path != null && path.isNotEmpty) 'path': path,
           if (alpn != null && alpn.isNotEmpty) 'alpn': alpn,
@@ -324,11 +353,14 @@ class ServerNode {
       }
 
       // TLS配置
-      if (rawConfig?['tls'] == true || rawConfig?['tls'] == 'tls' || security == 'tls') {
+      if (rawConfig?['tls'] == true ||
+          rawConfig?['tls'] == 'tls' ||
+          security == 'tls') {
         final sni = (rawConfig?['sni'] as String?)?.isNotEmpty == true
             ? rawConfig!['sni'] as String
             : (rawConfig?['host'] as String? ?? address.trim());
-        final allowInsecure = rawConfig?['allowInsecure'] == true || rawConfig?['insecure'] == true;
+        final allowInsecure = rawConfig?['allowInsecure'] == true ||
+            rawConfig?['insecure'] == true;
 
         streamSettings['security'] = 'tls';
         streamSettings['tlsSettings'] = {
@@ -370,7 +402,7 @@ class ServerNode {
       final sni = rawConfig?['sni'] as String?;
       final skipCertVerify = rawConfig?['skip-cert-verify'] == true ||
           rawConfig?['allowInsecure'] == true;
-      
+
       if (sni != null || skipCertVerify) {
         streamSettings['tlsSettings'] = <String, dynamic>{
           if (sni != null) 'serverName': sni,
@@ -402,8 +434,10 @@ class ServerNode {
                 {
                   'id': uuid ?? '',
                   'encryption': rawConfig?['encryption'] ?? 'none',
-                  'flow': rawConfig?['flow'] ?? 
-                      ((rawConfig?['security'] == 'reality') ? 'xtls-rprx-vision' : ''),
+                  'flow': rawConfig?['flow'] ??
+                      ((rawConfig?['security'] == 'reality')
+                          ? 'xtls-rprx-vision'
+                          : ''),
                 }
               ]
             }
@@ -429,10 +463,18 @@ class ServerNode {
               'request': <String, dynamic>{
                 if (host != null && host.isNotEmpty)
                   'headers': <String, dynamic>{
-                    'Host': host.split(',').map((value) => value.trim()).where((value) => value.isNotEmpty).toList(),
+                    'Host': host
+                        .split(',')
+                        .map((value) => value.trim())
+                        .where((value) => value.isNotEmpty)
+                        .toList(),
                   },
                 if (path != null && path.isNotEmpty)
-                  'path': path.split(',').map((value) => value.trim()).where((value) => value.isNotEmpty).toList(),
+                  'path': path
+                      .split(',')
+                      .map((value) => value.trim())
+                      .where((value) => value.isNotEmpty)
+                      .toList(),
               },
             },
           };
@@ -469,38 +511,45 @@ class ServerNode {
         final sni = (rawConfig?['sni'] as String?)?.isNotEmpty == true
             ? rawConfig!['sni'] as String
             : (host ?? address.trim());
-        final allowInsecure = rawConfig?['allowInsecure'] == true || rawConfig?['insecure'] == true;
+        final allowInsecure = rawConfig?['allowInsecure'] == true ||
+            rawConfig?['insecure'] == true;
         streamSettings['security'] = 'reality';
         streamSettings['realitySettings'] = <String, dynamic>{
           if (sni.isNotEmpty) 'serverName': sni,
-          'fingerprint': rawConfig?['fp'] ?? 'chrome', // Default to chrome to mimic browser
+          'fingerprint': rawConfig?['fp'] ??
+              'chrome', // Default to chrome to mimic browser
           if (rawConfig?['pbk'] != null) 'publicKey': rawConfig!['pbk'],
           if (rawConfig?['sid'] != null) 'shortId': rawConfig!['sid'],
           if (rawConfig?['spx'] != null) 'spiderX': rawConfig!['spx'],
           // Note: allowInsecure is NOT used in REALITY (per v2rayN implementation)
           'show': false,
-          if (rawConfig?['alpn'] != null) 'alpn': (rawConfig?['alpn'] as String).split(',')
-              .map((e) => e.trim())
-              .where((e) => e.isNotEmpty)
-              .toList(),
+          if (rawConfig?['alpn'] != null)
+            'alpn': (rawConfig?['alpn'] as String)
+                .split(',')
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty)
+                .toList(),
         };
       } else if (rawConfig?['tls'] == true ||
           rawConfig?['tls'] == 'tls' ||
           security == 'tls') {
         streamSettings['security'] = 'tls';
-        final sni = (rawConfig?['sni'] as String?)?.isNotEmpty == true 
-            ? rawConfig!['sni'] as String 
+        final sni = (rawConfig?['sni'] as String?)?.isNotEmpty == true
+            ? rawConfig!['sni'] as String
             : (host ?? address.trim());
-        final allowInsecure = rawConfig?['allowInsecure'] == true || rawConfig?['insecure'] == true;
-        
+        final allowInsecure = rawConfig?['allowInsecure'] == true ||
+            rawConfig?['insecure'] == true;
+
         streamSettings['tlsSettings'] = {
           if (sni.isNotEmpty) 'serverName': sni,
           'allowInsecure': allowInsecure,
           'fingerprint': rawConfig?['fp'] ?? 'chrome',
-          if (rawConfig?['alpn'] != null) 'alpn': (rawConfig?['alpn'] as String).split(',')
-              .map((e) => e.trim())
-              .where((e) => e.isNotEmpty)
-              .toList(),
+          if (rawConfig?['alpn'] != null)
+            'alpn': (rawConfig?['alpn'] as String)
+                .split(',')
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty)
+                .toList(),
         };
       }
 
@@ -511,19 +560,20 @@ class ServerNode {
       // Xray uses protocol "hysteria" with streamSettings.network "hysteria"
       // and hysteriaSettings.version = 2
       final sni = rawConfig?['sni'] as String?;
-      final allowInsecure = rawConfig?['allowInsecure'] == true || rawConfig?['insecure'] == true;
-      
+      final allowInsecure =
+          rawConfig?['allowInsecure'] == true || rawConfig?['insecure'] == true;
+
       final outbound = <String, dynamic>{
-        'protocol': 'hysteria',  // NOTE: "hysteria" not "hysteria2"
+        'protocol': 'hysteria', // NOTE: "hysteria" not "hysteria2"
         'settings': {
           'address': address.trim(),
           'port': port,
         },
         'streamSettings': {
-          'network': 'hysteria',  // Hysteria transport
+          'network': 'hysteria', // Hysteria transport
           'hysteriaSettings': {
-            'version': 2,  // Hysteria 2
-            'auth': uuid ?? '',  // Password
+            'version': 2, // Hysteria 2
+            'auth': uuid ?? '', // Password
             'up': '100mbps',
             'down': '100mbps',
           },
@@ -555,10 +605,9 @@ class ServerNode {
           'network': 'tcp',
           'security': 'none',
         },
-
       };
       return outbound;
-      } else if (protocol == 'tuic') {
+    } else if (protocol == 'tuic') {
       // TUIC Protocol (Sing-box format)
       // Standard Fields: server, server_port, uuid, password
       final sni = rawConfig?['sni'] as String?;
@@ -568,18 +617,18 @@ class ServerNode {
       final outbound = <String, dynamic>{
         'protocol': 'tuic',
         'settings': {
-            'server': address.trim(),
-            'server_port': port,
-            'uuid': uuid,
-            'password': rawConfig?['password'],
-            'congestion_control': congestionControl,
+          'server': address.trim(),
+          'server_port': port,
+          'uuid': uuid,
+          'password': rawConfig?['password'],
+          'congestion_control': congestionControl,
         },
         'streamSettings': {
-            'security': 'tls',
-            'tlsSettings': {
-                'serverName': sni ?? address.trim(),
-                'allowInsecure': allowInsecure,
-            },
+          'security': 'tls',
+          'tlsSettings': {
+            'serverName': sni ?? address.trim(),
+            'allowInsecure': allowInsecure,
+          },
         },
       };
       return outbound;
@@ -589,10 +638,13 @@ class ServerNode {
         'protocol': 'wireguard',
         'settings': {
           'secretKey': rawConfig?['privateKey'] ?? rawConfig?['secretKey'],
-          'address': [(rawConfig?['localAddress'] ?? '10.0.0.1/32').toString().trim()], // Interface address
+          'address': [
+            (rawConfig?['localAddress'] ?? '10.0.0.1/32').toString().trim()
+          ], // Interface address
           'peers': [
             {
-              'publicKey': rawConfig?['publicKey'] ?? uuid, // Use uuid as pubkey fallback if needed
+              'publicKey': rawConfig?['publicKey'] ??
+                  uuid, // Use uuid as pubkey fallback if needed
               'endpoint': '$address:$port',
               'keepAlive': 25,
             }
@@ -609,11 +661,11 @@ class ServerNode {
   static ServerNode? fromHysteria2(String link) {
     try {
       if (!link.startsWith('hy2://') && !link.startsWith('hysteria2://')) {
-        return null; 
+        return null;
       }
-      
+
       final uri = Uri.parse(link);
-      final userInfo = uri.userInfo; 
+      final userInfo = uri.userInfo;
       String password = userInfo;
       if (userInfo.contains(':')) {
         password = userInfo.split(':')[1];
@@ -640,20 +692,24 @@ class ServerNode {
 
       // Fallback: If Uri.parse fails to extract host (possible with some custom schemes or formats), try manual
       if (address.isEmpty) {
-         try {
-            // Remove scheme
-            final noScheme = link.substring(link.indexOf('://') + 3);
-            // Split by @ to find host part
-            final atIndex = noScheme.lastIndexOf('@');
-            if (atIndex != -1) {
-              final hostPortPart = noScheme.substring(atIndex + 1).split('/')[0].split('?')[0].split('#')[0];
-              final hostPort = hostPortPart.split(':');
-              address = hostPort[0];
-              if (hostPort.length > 1) {
-                port = int.tryParse(hostPort[1]) ?? port;
-              }
+        try {
+          // Remove scheme
+          final noScheme = link.substring(link.indexOf('://') + 3);
+          // Split by @ to find host part
+          final atIndex = noScheme.lastIndexOf('@');
+          if (atIndex != -1) {
+            final hostPortPart = noScheme
+                .substring(atIndex + 1)
+                .split('/')[0]
+                .split('?')[0]
+                .split('#')[0];
+            final hostPort = hostPortPart.split(':');
+            address = hostPort[0];
+            if (hostPort.length > 1) {
+              port = int.tryParse(hostPort[1]) ?? port;
             }
-         } catch (_) {}
+          }
+        } catch (_) {}
       }
 
       return ServerNode(
@@ -670,8 +726,10 @@ class ServerNode {
           if (obfuscation != null) 'obfuscation': obfuscation, // Legacy/Simple
           if (obfsType != null) 'obfs-type': obfsType,
           if (obfsPassword != null) 'obfs-password': obfsPassword,
-          if (query['up_mbps'] != null) 'up_mbps': int.tryParse(query['up_mbps']!) ?? 100,
-          if (query['down_mbps'] != null) 'down_mbps': int.tryParse(query['down_mbps']!) ?? 100,
+          if (query['up_mbps'] != null)
+            'up_mbps': int.tryParse(query['up_mbps']!) ?? 100,
+          if (query['down_mbps'] != null)
+            'down_mbps': int.tryParse(query['down_mbps']!) ?? 100,
         },
       );
     } catch (e) {
@@ -687,7 +745,7 @@ class ServerNode {
       Uri uri;
       String base64Part = link.substring(5);
       String? fragment;
-      
+
       // Handle #fragment
       if (base64Part.contains('#')) {
         final parts = base64Part.split('#');
@@ -701,7 +759,7 @@ class ServerNode {
         uri = Uri.parse(link);
       } else {
         // Fully base64'd section
-        // Decode base64 
+        // Decode base64
         // Some clients use URL-safe base64, some standard
         String decoded;
         try {
@@ -713,53 +771,54 @@ class ServerNode {
           }
           decoded = utf8.decode(base64Decode(base64Part));
         }
-        
+
         // decoded string: method:password@host:port
         // or user info is encoded but host is not, handling various legacy formats is complex.
         // Assuming standard format method:password@server:port
         final parts = decoded.split('@');
         if (parts.length == 2) {
-            final userInfo = parts[0];
-            final serverInfo = parts[1];
-            
-            // Construct fake URI to parse
-             uri = Uri.parse('ss://$userInfo@$serverInfo');
+          final userInfo = parts[0];
+          final serverInfo = parts[1];
+
+          // Construct fake URI to parse
+          uri = Uri.parse('ss://$userInfo@$serverInfo');
         } else {
-             // Fallback or complex legacy format 
-             // Try standard URI parsing on decoded if it looks like a URI component
-             uri = Uri.parse('ss://$decoded');
+          // Fallback or complex legacy format
+          // Try standard URI parsing on decoded if it looks like a URI component
+          uri = Uri.parse('ss://$decoded');
         }
       }
 
       final userInfo = uri.userInfo;
       String method = 'aes-256-gcm';
       String password = '';
-      
+
       if (userInfo.contains(':')) {
         final parts = userInfo.split(':');
         method = parts[0];
         password = parts.sublist(1).join(':');
       } else {
-         // Maybe base64 encoded user info
-         try {
-             String normalizedUser = userInfo.replaceAll('-', '+').replaceAll('_', '/');
-             while (normalizedUser.length % 4 != 0) {
-               normalizedUser += '=';
-             }
-             final decodedUser = utf8.decode(base64Decode(normalizedUser));
-             if (decodedUser.contains(':')) {
-                 final parts = decodedUser.split(':');
-                 method = parts[0];
-                 password = parts.sublist(1).join(':');
-             }
-         } catch (_) {}
+        // Maybe base64 encoded user info
+        try {
+          String normalizedUser =
+              userInfo.replaceAll('-', '+').replaceAll('_', '/');
+          while (normalizedUser.length % 4 != 0) {
+            normalizedUser += '=';
+          }
+          final decodedUser = utf8.decode(base64Decode(normalizedUser));
+          if (decodedUser.contains(':')) {
+            final parts = decodedUser.split(':');
+            method = parts[0];
+            password = parts.sublist(1).join(':');
+          }
+        } catch (_) {}
       }
 
       String name = 'Shadowsocks';
       if (fragment != null) {
-          name = _decodeNodeName(fragment, fallback: 'Shadowsocks');
+        name = _decodeNodeName(fragment, fallback: 'Shadowsocks');
       } else if (uri.fragment.isNotEmpty) {
-          name = _decodeNodeName(uri.fragment, fallback: 'Shadowsocks');
+        name = _decodeNodeName(uri.fragment, fallback: 'Shadowsocks');
       }
 
       return ServerNode(
@@ -781,46 +840,53 @@ class ServerNode {
 
   /// Parse TUIC Link (tuic://)
   static ServerNode? fromTuic(String link) {
-     try {
-       if (!link.startsWith('tuic://')) return null;
-       final uri = Uri.parse(link);
-       
-       return ServerNode(
-         name: _decodeNodeName(uri.fragment, fallback: 'TUIC'),
-         address: uri.host,
-         port: uri.port,
-         protocol: 'tuic',
-         uuid: uri.userInfo.contains(':') ? uri.userInfo.split(':')[1] : uri.userInfo, // UUID
-         rawConfig: {
-            'uuid': uri.userInfo.contains(':') ? uri.userInfo.split(':')[1] : uri.userInfo,
-            'password': uri.userInfo.contains(':') ? uri.userInfo.split(':')[1] : uri.userInfo,
-            'congestion_control': uri.queryParameters['congestion_control'],
-            'sni': uri.queryParameters['sni'],
-         },
-       );
-     } catch (e) { 
-         return null; 
-     }
+    try {
+      if (!link.startsWith('tuic://')) return null;
+      final uri = Uri.parse(link);
+
+      return ServerNode(
+        name: _decodeNodeName(uri.fragment, fallback: 'TUIC'),
+        address: uri.host,
+        port: uri.port,
+        protocol: 'tuic',
+        uuid: uri.userInfo.contains(':')
+            ? uri.userInfo.split(':')[1]
+            : uri.userInfo, // UUID
+        rawConfig: {
+          'uuid': uri.userInfo.contains(':')
+              ? uri.userInfo.split(':')[1]
+              : uri.userInfo,
+          'password': uri.userInfo.contains(':')
+              ? uri.userInfo.split(':')[1]
+              : uri.userInfo,
+          'congestion_control': uri.queryParameters['congestion_control'],
+          'sni': uri.queryParameters['sni'],
+        },
+      );
+    } catch (e) {
+      return null;
+    }
   }
 
   /// Parse WireGuard Link (wg://)
   static ServerNode? fromWireGuard(String link) {
     try {
-      if (!link.startsWith('wg://') && !link.startsWith('wireguard://')) return null;
-      
+      if (!link.startsWith('wg://') && !link.startsWith('wireguard://'))
+        return null;
+
       final uri = Uri.parse(link);
       final query = uri.queryParameters;
-      
+
       // wg://privateKey@server:port?publicKey=...&ip=...
       final privateKey = uri.userInfo;
       final server = uri.host;
       final port = uri.port;
-      
+
       final publicKey = query['publicKey'] ?? query['pubkey'];
-      final ip = query['ip']; 
+      final ip = query['ip'];
       final mtu = int.tryParse(query['mtu'] ?? '');
       final reserved = query['reserved'];
-      
+
       return ServerNode(
         name: _decodeNodeName(uri.fragment, fallback: 'WireGuard'),
         address: server,
@@ -843,31 +909,31 @@ class ServerNode {
   /// Universal Parser
   static List<ServerNode> parseFromContent(String content) {
     if (content.trim().isEmpty) return [];
-    
+
     final nodes = <ServerNode>[];
-    
+
     // 1. Try to decode Base64 if content looks like a blob
     // Checks if the content has no spaces (except maybe trimmed) and valid chars
     // Or if lines appear base64 encoded.
     // Simplifying: Recursively process decoded content if the whole block is base64
     if (!_isUrl(content.trim())) {
-         try {
-            // Fix padding
-            var pad = '';
-            if (content.trim().length % 4 != 0) {
-              pad = '=' * (4 - content.trim().length % 4);
-            }
-            final decoded = utf8.decode(base64Decode(content.trim() + pad));
-            if (_isPrintable(decoded)) {
-               // Recursively parse the decoded content
-               nodes.addAll(parseFromContent(decoded));
-            }
-         } catch (_) {}
-       
-         // 如果整体作为 Base64 解码成功并解析出了节点，直接返回，避免下方逐行解析导致重复
-         if (nodes.isNotEmpty) {
-           return nodes;
-         }
+      try {
+        // Fix padding
+        var pad = '';
+        if (content.trim().length % 4 != 0) {
+          pad = '=' * (4 - content.trim().length % 4);
+        }
+        final decoded = utf8.decode(base64Decode(content.trim() + pad));
+        if (_isPrintable(decoded)) {
+          // Recursively parse the decoded content
+          nodes.addAll(parseFromContent(decoded));
+        }
+      } catch (_) {}
+
+      // 如果整体作为 Base64 解码成功并解析出了节点，直接返回，避免下方逐行解析导致重复
+      if (nodes.isNotEmpty) {
+        return nodes;
+      }
     }
 
     // 2. Process Line by Line
@@ -875,21 +941,22 @@ class ServerNode {
     for (var line in lines) {
       line = line.trim();
       if (line.isEmpty) continue;
-      
+
       // If line itself is Base64 encoded link (e.g. ss://BASE64), existing factories handle it?
       // No, existing factories handle uri-scheme, but the content inside might be base64.
       // But here we are talking about a line being just a base64 string "c3M6..."
-      
-       if (!_isUrl(line) && line.length > 20) { // arbitrary length check
-         try {
-             var pad = '';
-             if (line.length % 4 != 0) pad = '=' * (4 - line.length % 4);
-             final decodedBot = utf8.decode(base64Decode(line + pad));
-             if (_isPrintable(decodedBot)) {
-                nodes.addAll(parseFromContent(decodedBot));
-                continue;
-             }
-         } catch (_) {}
+
+      if (!_isUrl(line) && line.length > 20) {
+        // arbitrary length check
+        try {
+          var pad = '';
+          if (line.length % 4 != 0) pad = '=' * (4 - line.length % 4);
+          final decodedBot = utf8.decode(base64Decode(line + pad));
+          if (_isPrintable(decodedBot)) {
+            nodes.addAll(parseFromContent(decodedBot));
+            continue;
+          }
+        } catch (_) {}
       }
 
       ServerNode? node;
@@ -915,26 +982,26 @@ class ServerNode {
         nodes.add(node);
       }
     }
-    
+
     return nodes;
   }
-  
+
   static bool _isUrl(String s) {
-    return s.startsWith('hysteria2://') || 
-           s.startsWith('hy2://') ||
-           s.startsWith('vless://') ||
-           s.startsWith('vmess://') ||
-           s.startsWith('ss://') ||
-           s.startsWith('trojan://') || 
-           s.startsWith('tuic://') ||
-           s.startsWith('wg://') ||
-           s.startsWith('wireguard://');
+    return s.startsWith('hysteria2://') ||
+        s.startsWith('hy2://') ||
+        s.startsWith('vless://') ||
+        s.startsWith('vmess://') ||
+        s.startsWith('ss://') ||
+        s.startsWith('trojan://') ||
+        s.startsWith('tuic://') ||
+        s.startsWith('wg://') ||
+        s.startsWith('wireguard://');
   }
 
   static bool _isPrintable(String s) {
-      // Basic check if string is readable text (not binary garbage)
-      // Allow some common protocol chars
-      return !s.runes.any((r) => r < 32 && r != 10 && r != 13);
+    // Basic check if string is readable text (not binary garbage)
+    // Allow some common protocol chars
+    return !s.runes.any((r) => r < 32 && r != 10 && r != 13);
   }
 
   @override

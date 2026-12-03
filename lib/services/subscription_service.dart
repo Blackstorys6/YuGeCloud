@@ -206,12 +206,8 @@ class SubscriptionService {
 
       return nodes;
     } catch (e) {
-      // 如果获取失败且不是强制刷新，尝试返回过期缓存
-      if (forceRefresh) {
-        final cached = await _getCachedNodes(ignoreExpiration: true);
-        if (cached != null) return cached;
-      }
-      throw Exception('Failed to fetch nodes: $e');
+      // 强制刷新失败时必须明确报错，不能返回旧缓存冒充刷新成功
+      throw Exception('Failed to fetch latest nodes: $e');
     }
   }
 
@@ -219,27 +215,27 @@ class SubscriptionService {
     bool ignoreExpiration = false,
   }) async {
     try {
-      // final prefs = await SharedPreferences.getInstance();
-      // final lastUpdate = prefs.getInt('nodes_last_update');
+      if (!ignoreExpiration) {
+        final prefs = await SharedPreferences.getInstance();
+        final lastUpdate = prefs.getInt('nodes_last_update');
+        if (lastUpdate == null) return null;
 
-      // // 如果没有记录或已过期（超过24小时）且不忽略过期
-      // if (!ignoreExpiration) {
-      //   if (lastUpdate == null) return null;
-      //   final lastTime = DateTime.fromMillisecondsSinceEpoch(lastUpdate);
-      //   if (DateTime.now().difference(lastTime).inHours >= 24) {
-      //     return null;
-      //   }
-      // }
+        final lastTime = DateTime.fromMillisecondsSinceEpoch(lastUpdate);
+        if (DateTime.now().difference(lastTime) >= const Duration(hours: 24)) {
+          return null;
+        }
+      }
 
       final directory = await getApplicationDocumentsDirectory();
       final file = File('${directory.path}/subscription.txt');
       if (!await file.exists()) return null;
 
       final content = await file.readAsString();
-      if (content.isEmpty) return null;
+      if (content.trim().isEmpty) return null;
 
-      return parseNodes(content);
-    } catch (e) {
+      final nodes = parseNodes(content);
+      return nodes.isEmpty ? null : nodes;
+    } catch (_) {
       return null;
     }
   }

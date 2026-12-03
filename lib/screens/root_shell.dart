@@ -373,7 +373,7 @@ class _RootShellState extends State<RootShell> with WindowListener {
 
     try {
       // ??????????????????
-      final nodes = await _subscriptionService.fetchNodes().timeout(
+      final nodes = await _subscriptionService.fetchNodes(forceRefresh: true).timeout(
             const Duration(seconds: 15),
             onTimeout: () => throw Exception(
               AppLocalizations.of(context)?.fetchNodesTimeout ??
