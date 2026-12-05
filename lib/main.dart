@@ -12,15 +12,12 @@ import 'l10n/generated/app_localizations.dart';
 import 'screens/auth_screen.dart';
 import 'screens/root_shell.dart';
 import 'services/api_config.dart';
-import 'services/remote_config_service.dart';
 import 'services/app_update_verification_service.dart';
 import 'services/tray_service.dart';
 import 'services/unified_vpn_service.dart';
-import 'services/user_data_service.dart';
 import 'services/v2board_api.dart';
 import 'services/v2ray_service.dart';
 import 'theme/app_theme.dart';
-import 'utils/asset_utils.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,14 +27,6 @@ void main() async {
   // Load persisted TUN mode state
   if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
     await V2rayService().loadTunState();
-  }
-
-  // 初始化资源文件（复制 geoip.dat/geosite.dat 到文件目录）
-  if (!kIsWeb && Platform.isAndroid) {
-    // 只有 Android 需要手动复制到 filesDir 给 native 层使用
-    // Desktop 端直接通过 Process 运行二进制，二进制会自动找同级目录的 dat
-    // 或者我们在 desktop_proxy_service 已经处理了
-    await AssetUtils.copyAssets();
   }
 
   if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
@@ -192,40 +181,31 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   Future<void> _checkAuth() async {
-    await _config.refreshAuthCache();
-    final token = await _config.getToken();
-    final authData = await _config.getAuthData();
-
     bool authResult = false;
 
-    if (token == null && authData == null) {
-      authResult = false;
-    } else {
-      try {
-        await _api.getUserInfo();
-        authResult = true;
-        // ✅ 如果已登录，在开屏页面期间预加载数据
-        // 这样进入 RootShell 时数据已经准备好了
-        if (authResult) {
-          try {
-            // 预加载核心数据（与 RootShell._initApp 同步）
-            await Future.wait([
-              RemoteConfigService().getActiveDomain(),
-              UserDataService().getNotices(),
-            ]);
-            debugPrint('[AuthGate] Data preloaded successfully');
-          } catch (e) {
-            debugPrint('[AuthGate] Preload failed: $e');
-            // 预加载失败不影响登录，继续进入主页
-          }
+    try {
+      await _config.refreshAuthCache();
+      final token = await _config.getToken();
+      final authData = await _config.getAuthData();
+
+      final hasCredentials =
+          (token != null && token.isNotEmpty) ||
+          (authData != null && authData.isNotEmpty);
+
+      if (hasCredentials) {
+        try {
+          await _api.getUserInfo();
+          authResult = true;
+        } catch (_) {
+          await _config.clearAuth();
+          authResult = false;
         }
-      } catch (_) {
-        await _config.clearAuth();
-        authResult = false;
       }
+    } catch (e) {
+      debugPrint('[AuthGate] Auth check failed: $e');
+      authResult = false;
     }
 
-    // 追加：检查上次安装的目标版本是否已生效
     if (Platform.isAndroid) {
       try {
         final verified =
@@ -238,19 +218,16 @@ class _AuthGateState extends State<AuthGate> {
       }
     }
 
+    if (!mounted) return;
 
-    if (mounted) {
-      setState(() {
-        _authed = authResult;
-        _isChecking = false;
-      });
-    }
+    setState(() {
+      _authed = authResult;
+      _isChecking = false;
+    });
 
-    if (mounted) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _checkForAppUpdate();
-      });
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _checkForAppUpdate();
+    });
   }
 
   Future<void> _checkForAppUpdate() async {

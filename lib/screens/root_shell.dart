@@ -12,6 +12,7 @@ import '../services/unified_vpn_service.dart';
 import '../services/tray_service.dart';
 import '../services/remote_config_service.dart'; // Added
 import '../services/user_data_service.dart'; // Added
+import '../utils/asset_utils.dart';
 import '../models/server_node.dart';
 import '../theme/app_colors.dart';
 import 'account_screen.dart';
@@ -50,7 +51,7 @@ class _RootShellState extends State<RootShell> with WindowListener {
   int _accountReload = 0;
   bool _isConnecting = false;
   List<ServerNode>? _nodesCache;
-  bool _isInitializing = true; // 全局初始化状态
+  bool _isInitializing = false; // 全局初始化状态
   bool _isNoticeDialogOpen = false;
 
   // Lazy loading: 跟踪哪些页面已经被访问
@@ -417,6 +418,7 @@ class _RootShellState extends State<RootShell> with WindowListener {
       });
 
       // ???????????????????????????
+      await AssetUtils.copyAssets();
       final success = await _vpnService
           .connect(targetNode)
           .timeout(const Duration(seconds: 30), onTimeout: () => false);
@@ -454,6 +456,7 @@ class _RootShellState extends State<RootShell> with WindowListener {
     });
     try {
       await _vpnService.disconnect();
+      await AssetUtils.copyAssets();
       final success = await _vpnService.connect(node);
 
       // 保存手动选择的节点
