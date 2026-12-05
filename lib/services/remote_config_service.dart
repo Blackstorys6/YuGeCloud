@@ -18,7 +18,7 @@ class RemoteConfigService {
   /// 建议使用多个 CDN 地址作为备份
   /// TODO: Replace with your own OSS/CDN URLs
   static const List<String> _ossUrls = [
-    'https://hk.yugenb.dpdns.org:8444/app-updates/config/latest.json',
+    'https://download.yugenb.dpdns.org:8444/app-updates/config/latest.json',
   ];
 
   /// 默认 API 域名（当 OSS 配置获取失败时使用）

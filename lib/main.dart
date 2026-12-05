@@ -21,7 +21,6 @@ import 'services/v2board_api.dart';
 import 'services/v2ray_service.dart';
 import 'theme/app_theme.dart';
 import 'utils/asset_utils.dart';
-import 'widgets/flux_splash.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -184,10 +183,7 @@ class _AuthGateState extends State<AuthGate> {
   bool _authed = false;
   bool _isChecking = true;
   bool _updateCheckStarted = false;
-  final _startTime = DateTime.now();
 
-  // 最小启动动画时间（毫秒）- 让动画至少播放这么久
-  static const _minSplashDuration = 0;
 
   @override
   void initState() {
@@ -280,9 +276,9 @@ class _AuthGateState extends State<AuthGate> {
 
   @override
   Widget build(BuildContext context) {
-    // 检查中显示 Flutter 启动动画
+    // 启动检查期间仅显示静态背景，不播放动画
     if (_isChecking) {
-      return const SizedBox.shrink();
+      return const ColoredBox(color: Color(0xFF171B2E));
     }
     if (!_authed) {
       return AuthScreen(
