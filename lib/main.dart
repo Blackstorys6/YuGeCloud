@@ -187,7 +187,7 @@ class _AuthGateState extends State<AuthGate> {
   final _startTime = DateTime.now();
 
   // 最小启动动画时间（毫秒）- 让动画至少播放这么久
-  static const _minSplashDuration = 2500;
+  static const _minSplashDuration = 0;
 
   @override
   void initState() {
@@ -242,12 +242,6 @@ class _AuthGateState extends State<AuthGate> {
       }
     }
 
-    // 确保动画至少播放 _minSplashDuration 毫秒
-    final elapsed = DateTime.now().difference(_startTime).inMilliseconds;
-    if (elapsed < _minSplashDuration) {
-      await Future.delayed(
-          Duration(milliseconds: _minSplashDuration - elapsed));
-    }
 
     if (mounted) {
       setState(() {
@@ -288,7 +282,7 @@ class _AuthGateState extends State<AuthGate> {
   Widget build(BuildContext context) {
     // 检查中显示 Flutter 启动动画
     if (_isChecking) {
-      return const FluxSplash();
+      return const SizedBox.shrink();
     }
     if (!_authed) {
       return AuthScreen(
